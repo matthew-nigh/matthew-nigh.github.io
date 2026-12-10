@@ -8,7 +8,7 @@ import {
   INVALID_GITHUB_USERNAME_ERROR,
   setTooManyRequestError,
 } from '../constants/errors';
-import { HelmetProvider } from 'react-helmet-async';
+import { HelmetProvider, type HelmetServerState } from 'react-helmet-async';
 import '../assets/index.css';
 import { getInitialTheme, getSanitizedConfig, setupHotjar } from '../utils';
 import { SanitizedConfig } from '../interfaces/sanitized-config';
@@ -38,14 +38,19 @@ import { publicationView } from '../utils/publications';
  * @param {Object} config - the configuration object
  * @return {JSX.Element} the rendered GitProfile component
  */
-const GitProfile = ({ config }: { config: Config }) => {
+const GitProfile = ({
+  config,
+  helmetContext,
+}: {
+  config: Config;
+  helmetContext?: { helmet?: HelmetServerState };
+}) => {
   const [sanitizedConfig] = useState<SanitizedConfig | Record<string, never>>(
     getSanitizedConfig(config),
   );
-  const [theme, setTheme] = useState<string>(() =>
-    Object.keys(sanitizedConfig).length === 0
-      ? DEFAULT_THEMES[0]
-      : getInitialTheme(sanitizedConfig.themeConfig),
+  // Match the prerendered theme before reading browser preferences in the effect.
+  const [theme, setTheme] = useState<string>(
+    sanitizedConfig.themeConfig?.defaultTheme || DEFAULT_THEMES[0],
   );
   const [error, setError] = useState<CustomError | null>(null);
   const hasLocalProfile = Boolean(sanitizedConfig.profile?.name);
@@ -197,7 +202,7 @@ const GitProfile = ({ config }: { config: Config }) => {
   };
 
   return (
-    <HelmetProvider>
+    <HelmetProvider context={helmetContext}>
       <div className="fade-in h-screen">
         {error ? (
           <ErrorPage

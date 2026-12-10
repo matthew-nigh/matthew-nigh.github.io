@@ -141,26 +141,24 @@ export const getSanitizedConfig = (
 };
 
 export const getInitialTheme = (themeConfig: SanitizedThemeConfig): string => {
-  if (themeConfig.disableSwitch) {
+  if (themeConfig.disableSwitch || typeof window === 'undefined') {
     return themeConfig.defaultTheme;
   }
 
-  if (
-    typeof window !== 'undefined' &&
-    !(localStorage.getItem(LOCAL_STORAGE_KEY_NAME) === null)
-  ) {
-    const savedTheme = localStorage.getItem(LOCAL_STORAGE_KEY_NAME);
-
+  try {
+    const savedTheme = window.localStorage.getItem(LOCAL_STORAGE_KEY_NAME);
     if (savedTheme && themeConfig.themes.includes(savedTheme)) {
       return savedTheme;
     }
+  } catch {
+    // The theme can still follow system preferences when storage is unavailable.
   }
 
-  if (themeConfig.respectPrefersColorScheme && !themeConfig.disableSwitch) {
-    return typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : themeConfig.defaultTheme;
+  if (
+    themeConfig.respectPrefersColorScheme &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
   }
 
   return themeConfig.defaultTheme;

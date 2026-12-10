@@ -42,9 +42,13 @@ Repository settings this needs after merge:
 - If `main` is protected, allow `github-actions[bot]` to push, or the scheduled run will fail.
 - A push made with the default `GITHUB_TOKEN` does not start other workflows. When the catalog changes, this workflow deploys GitHub Pages itself. That deploy uses the existing `github-pages` environment.
 
-## SEO
+## Prerendering and publication pages
 
-This is a single-page Vite app, so the tags that `jekyll-seo-tag` and `jekyll-sitemap` would add on a Jekyll site are in `index.html`, `public/sitemap.xml`, and `public/robots.txt` instead. The sitemap lists the canonical homepage and `robots.txt` allows all crawlers.
+`npm run build` uses React to render the homepage into `dist/index.html`. The browser hydrates that HTML to enable the theme switch and other interactive behavior. `npm run dev` serves the client-rendered homepage. Use `npm run preview` after building to browse the generated publication pages.
+
+The build writes one static page per publication under `dist/publications/` and generates `dist/sitemap.xml` from those pages and the canonical homepage. `public/robots.txt` points to the sitemap and allows all crawlers. Existing short slugs are pinned by override ID in `src/data/publication-slugs.json`. New papers get a slug from their title.
+
+To add an abstract for a new paper, add an entry under `papers` in `src/data/publication-abstracts.json` keyed by the lowercase DOI from the catalog. Copy the source abstract verbatim into `abstract` and set `abstractSource`, `abstractSourceUrl`, and `summary` (in plain language). Set `openAccess` to a list of `{ "label": "...", "url": "..." }` objects for available open copies, or `[]`.
 
 ---
 
