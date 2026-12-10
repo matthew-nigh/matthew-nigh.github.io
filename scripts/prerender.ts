@@ -8,6 +8,7 @@ interface ServerEntry {
   renderSite(
     config: typeof CONFIG,
     stylesheets: string[],
+    themeScript: string,
   ): {
     appHtml: string;
     headHtml: string;
@@ -16,7 +17,10 @@ interface ServerEntry {
   };
 }
 
-export default function prerender(siteConfig: typeof CONFIG): Plugin {
+export default function prerender(
+  siteConfig: typeof CONFIG,
+  themeScript: string,
+): Plugin {
   let config: ResolvedConfig;
 
   return {
@@ -66,6 +70,7 @@ export default function prerender(siteConfig: typeof CONFIG): Plugin {
         const { appHtml, headHtml, pages, sitemap } = server.renderSite(
           siteConfig,
           stylesheets,
+          themeScript,
         );
         await writeFile(
           indexPath,

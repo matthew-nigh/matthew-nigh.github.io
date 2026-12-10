@@ -10,6 +10,7 @@ import { publicationPath, publicationView } from './utils/publications';
 export const renderSite = (
   config: Config & PublicationPageConfig,
   stylesheets: string[],
+  themeScript: string,
 ) => {
   const helmetContext: { helmet?: HelmetServerState } = {};
   const appHtml = renderToString(
@@ -32,6 +33,7 @@ export const renderSite = (
         canonical={canonical}
         scholarUrl={publicationView.scholarUrl}
         stylesheets={stylesheets}
+        themeScript={themeScript}
       />,
     );
 

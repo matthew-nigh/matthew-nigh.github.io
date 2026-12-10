@@ -87,7 +87,8 @@
           "John Carulli",
           "Yiorgos Makris"
         ],
-        "url": "https://easychair.org/smart-program/ITC2026/"
+        "doi": "10.1109/ITC64303.2026.00009",
+        "url": "https://doi.org/10.1109/ITC64303.2026.00009"
       },
       "authors": [
         "Matthew Nigh",
@@ -96,9 +97,7 @@
         "Ching-Yi Chang",
         "John Carulli",
         "Yiorgos Makris"
-      ],
-      "omitDoi": true,
-      "url": "https://easychair.org/smart-program/ITC2026/"
+      ]
     }
   ]
 }

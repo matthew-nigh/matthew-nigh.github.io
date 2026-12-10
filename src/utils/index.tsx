@@ -1,16 +1,10 @@
-import { LOCAL_STORAGE_KEY_NAME } from '../constants';
-import { DEFAULT_THEMES } from '../constants/default-themes';
 import {
   SanitizedConfig,
   SanitizedHotjar,
-  SanitizedThemeConfig,
 } from '../interfaces/sanitized-config';
 import { hotjar } from 'react-hotjar';
 import colors from '../data/colors.json';
-
-export const isDarkishTheme = (appliedTheme: string): boolean => {
-  return appliedTheme === 'night';
-};
+import { getThemeConfig } from './theme';
 
 type EventParams = {
   [key: string]: string;
@@ -124,44 +118,13 @@ export const getSanitizedConfig = (
         limit: config?.blog?.limit || 5,
         display: !!config?.blog?.username && !!config?.blog?.source,
       },
-      themeConfig: {
-        defaultTheme: config?.themeConfig?.defaultTheme || DEFAULT_THEMES[0],
-        disableSwitch: config?.themeConfig?.disableSwitch || false,
-        respectPrefersColorScheme:
-          config?.themeConfig?.respectPrefersColorScheme || false,
-        displayAvatarRing: config?.themeConfig?.displayAvatarRing ?? true,
-        themes: config?.themeConfig?.themes || DEFAULT_THEMES,
-      },
+      themeConfig: getThemeConfig(config.themeConfig),
       footer: config?.footer,
       enablePWA: config?.enablePWA ?? true,
     };
   } catch (error) {
     return {};
   }
-};
-
-export const getInitialTheme = (themeConfig: SanitizedThemeConfig): string => {
-  if (themeConfig.disableSwitch || typeof window === 'undefined') {
-    return themeConfig.defaultTheme;
-  }
-
-  try {
-    const savedTheme = window.localStorage.getItem(LOCAL_STORAGE_KEY_NAME);
-    if (savedTheme && themeConfig.themes.includes(savedTheme)) {
-      return savedTheme;
-    }
-  } catch {
-    // The theme can still follow system preferences when storage is unavailable.
-  }
-
-  if (
-    themeConfig.respectPrefersColorScheme &&
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark';
-  }
-
-  return themeConfig.defaultTheme;
 };
 
 export const skeleton = ({

@@ -4,8 +4,6 @@ import { skeleton } from '../../utils';
 import ThemeChanger from '../theme-changer';
 
 interface AvatarCardProps {
-  theme: string;
-  setTheme: (theme: string) => void;
   disableThemeSwitch: boolean;
   profile: Profile | null;
   loading: boolean;
@@ -22,8 +20,6 @@ interface AvatarCardProps {
  * @returns JSX element representing the AvatarCard.
  */
 const AvatarCard: React.FC<AvatarCardProps> = ({
-  theme,
-  setTheme,
   disableThemeSwitch,
   profile,
   loading,
@@ -34,7 +30,7 @@ const AvatarCard: React.FC<AvatarCardProps> = ({
     <div className="card relative shadow-lg compact bg-base-100">
       {!disableThemeSwitch && (
         <div className="absolute top-2 right-2 z-10">
-          <ThemeChanger theme={theme} setTheme={setTheme} />
+          <ThemeChanger />
         </div>
       )}
       <div className="grid place-items-center py-8">

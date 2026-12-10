@@ -1,0 +1,48 @@
+name: Build pull request preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build preview
+        env:
+          SITE_PREVIEW: '1'
+          SITE_PREVIEW_BASE: /preview/pr-${{ github.event.number }}/
+        run: npm run build
+
+      - name: Stage preview and PR number
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          mkdir preview-artifact
+          mv dist preview-artifact/
+          printf '%s\n' "$PR_NUMBER" > preview-artifact/pr-number.txt
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-dist-${{ github.run_attempt }}
+          path: preview-artifact/
+          if-no-files-found: error

@@ -34,6 +34,7 @@ interface OverrideEntry {
     title: string;
     venue?: string;
     year?: number | null;
+    doi?: string;
     url?: string;
   };
 }
@@ -65,6 +66,9 @@ const configuredSlugs = new Map(Object.entries(slugsJson));
 
 export const publicationPath = (slug: string): string =>
   `publications/${slug}/`;
+
+export const publicationDoiUrl = (doi?: string): string | undefined =>
+  doi && `https://doi.org/${doi}`;
 
 const slugifyTitle = (title: string): string =>
   title
@@ -133,6 +137,7 @@ export const buildPublicationView = (
   const cards: PublicationView[] = (catalog.papers || []).map((paper) => {
     const entry = entries.find((candidate) => matches(paper, candidate.match));
     const slug = getSlug(paper.title, entry);
+    const doi = entry?.omitDoi ? undefined : entry?.fallback?.doi || paper.doi;
     if (entry) used.add(entry.id);
     return {
       id: paper.id,
@@ -141,8 +146,9 @@ export const buildPublicationView = (
       venue: paper.venue || '',
       year: paper.year ?? null,
       authors: entry?.authors || paper.authors || [],
-      doi: paper.doi,
+      doi,
       link:
+        publicationDoiUrl(doi) ||
         entry?.url ||
         (entry?.omitDoi && /doi\.org/i.test(paper.url || '')
           ? scholarUrl
@@ -156,6 +162,7 @@ export const buildPublicationView = (
 
   entries.forEach((entry) => {
     if (used.has(entry.id) || !entry.fallback) return;
+    const doi = entry.omitDoi ? undefined : entry.fallback.doi;
     cards.push({
       id: entry.id,
       slug: getSlug(entry.fallback.title, entry),
@@ -163,7 +170,9 @@ export const buildPublicationView = (
       venue: entry.fallback.venue || '',
       year: entry.fallback.year ?? null,
       authors: entry.authors || entry.fallback.authors || [],
-      link: entry.url || entry.fallback.url || scholarUrl,
+      doi,
+      link:
+        publicationDoiUrl(doi) || entry.url || entry.fallback.url || scholarUrl,
       description: entry.note || '',
       badges: entry.badge ? [entry.badge] : [],
       order: entry.order ?? null,
