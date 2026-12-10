@@ -10,11 +10,10 @@ import {
 } from '../constants/errors';
 import { HelmetProvider, type HelmetServerState } from 'react-helmet-async';
 import '../assets/index.css';
-import { getInitialTheme, getSanitizedConfig, setupHotjar } from '../utils';
+import { getSanitizedConfig, setupHotjar } from '../utils';
 import { SanitizedConfig } from '../interfaces/sanitized-config';
 import ErrorPage from './error-page';
 import HeadTagEditor from './head-tag-editor';
-import { DEFAULT_THEMES } from '../constants/default-themes';
 import { BG_COLOR } from '../constants';
 import AvatarCard from './avatar-card';
 import { Profile } from '../interfaces/profile';
@@ -47,10 +46,6 @@ const GitProfile = ({
 }) => {
   const [sanitizedConfig] = useState<SanitizedConfig | Record<string, never>>(
     getSanitizedConfig(config),
-  );
-  // Match the prerendered theme before reading browser preferences in the effect.
-  const [theme, setTheme] = useState<string>(
-    sanitizedConfig.themeConfig?.defaultTheme || DEFAULT_THEMES[0],
   );
   const [error, setError] = useState<CustomError | null>(null);
   const hasLocalProfile = Boolean(sanitizedConfig.profile?.name);
@@ -155,17 +150,12 @@ const GitProfile = ({
       setError(INVALID_CONFIG_ERROR);
     } else {
       setError(null);
-      setTheme(getInitialTheme(sanitizedConfig.themeConfig));
       setupHotjar(sanitizedConfig.hotjar);
       if (!sanitizedConfig.profile?.name) {
         loadData();
       }
     }
   }, [sanitizedConfig, loadData]);
-
-  useEffect(() => {
-    theme && document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
 
   const handleError = (error: AxiosError | Error): void => {
     console.error('Error:', error);
@@ -214,15 +204,12 @@ const GitProfile = ({
           <>
             <HeadTagEditor
               googleAnalyticsId={sanitizedConfig.googleAnalytics.id}
-              appliedTheme={theme}
             />
             <div className={`p-4 lg:p-10 min-h-full ${BG_COLOR}`}>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 rounded-box">
                 <div className="col-span-1">
                   <div className="grid grid-cols-1 gap-6">
                     <AvatarCard
-                      theme={theme}
-                      setTheme={setTheme}
                       disableThemeSwitch={
                         sanitizedConfig.themeConfig.disableSwitch
                       }

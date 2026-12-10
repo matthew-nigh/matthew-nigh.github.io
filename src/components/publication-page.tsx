@@ -1,12 +1,14 @@
 import { Fragment } from 'react';
 import { getPublicationAbstract } from '../utils/publication-abstracts';
 import { directoryIndex, isPreviewBuild } from '../utils/preview';
-import type { PublicationView } from '../utils/publications';
+import { publicationDoiUrl, type PublicationView } from '../utils/publications';
+import { getThemeConfig } from '../utils/theme';
+import ThemeChanger from './theme-changer';
 
 export interface PublicationPageConfig {
   seo: { siteUrl: string; imageURL: string };
   structuredData: { name: string };
-  themeConfig: { defaultTheme: string };
+  themeConfig?: ThemeConfig;
 }
 
 const PublicationPage = ({
@@ -15,19 +17,21 @@ const PublicationPage = ({
   canonical,
   scholarUrl,
   stylesheets,
+  themeScript,
 }: {
   config: PublicationPageConfig;
   paper: PublicationView;
   canonical: string;
   scholarUrl: string;
   stylesheets: string[];
+  themeScript: string;
 }) => {
   const details = getPublicationAbstract(paper.doi);
   const abstract = details?.abstract?.trim() ? details.abstract : undefined;
   const summary = abstract ? details?.summary : undefined;
   const openAccess = details?.openAccess || [];
   const venueAndYear = [paper.venue, paper.year].filter(Boolean).join(' · ');
-  const doiUrl = paper.doi && `https://doi.org/${paper.doi}`;
+  const doiUrl = publicationDoiUrl(paper.doi);
   const authorName = config.structuredData.name;
   const title = `${paper.title} | ${authorName}`;
   const description =
@@ -56,11 +60,20 @@ const PublicationPage = ({
     isAccessibleForFree: openAccess.length > 0,
   };
   const homePath = import.meta.env.BASE_URL;
+  const { defaultTheme, disableSwitch } = getThemeConfig(config.themeConfig);
 
   return (
-    <html lang="en" data-theme={config.themeConfig.defaultTheme}>
+    <html lang="en" data-theme={defaultTheme}>
       <head>
         <meta charSet="UTF-8" />
+        <meta
+          name="theme-color"
+          content={defaultTheme === 'night' ? '#000000' : '#ffffff'}
+        />
+        <script
+          id="site-theme"
+          dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {isPreviewBuild && <meta name="robots" content="noindex, nofollow" />}
         <title>{title}</title>
@@ -85,18 +98,26 @@ const PublicationPage = ({
       </head>
       <body className="min-h-screen bg-base-200 text-base-content">
         <main className="max-w-3xl mx-auto p-4 sm:p-8">
-          <nav className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <a
-              className="link"
-              href={`${homePath}${directoryIndex}#publications`}
-            >
-              Back to homepage
-            </a>
-            {scholarUrl && (
-              <a className="link" href={scholarUrl}>
-                Google Scholar profile
+          <nav className="mb-4 flex items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <a
+                className="link"
+                href={`${homePath}${directoryIndex}#publications`}
+              >
+                Back to homepage
               </a>
-            )}
+              {scholarUrl && (
+                <a className="link" href={scholarUrl}>
+                  Google Scholar profile
+                </a>
+              )}
+              {paper.link && (
+                <a className="link" href={paper.link}>
+                  Full Publication
+                </a>
+              )}
+            </div>
+            {!disableSwitch && <ThemeChanger />}
           </nav>
           <article className="rounded-box bg-base-100 p-6 sm:p-8 shadow-lg space-y-6">
             <header className="space-y-3">
