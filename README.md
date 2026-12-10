@@ -50,6 +50,10 @@ The build writes one static page per publication under `dist/publications/` and 
 
 To add an abstract for a new paper, add an entry under `papers` in `src/data/publication-abstracts.json` keyed by the lowercase DOI from the catalog. Copy the source abstract verbatim into `abstract` and set `abstractSource`, `abstractSourceUrl`, and `summary` (in plain language). Set `openAccess` to a list of `{ "label": "...", "url": "..." }` objects for available open copies, or `[]`.
 
+### Branch previews (not part of deployment)
+
+A preview build is made by hand with `SITE_PREVIEW=1 SITE_PREVIEW_BASE=/<path-it-is-served-from>/ npm run build`. It adds `<meta name="robots" content="noindex, nofollow">` to the homepage and every publication page, uses the sub-path as the base, and links publication pages as `.../index.html` for static hosts that do not serve directory indexes. No workflow sets `SITE_PREVIEW`, so the production build never has `noindex`. The built output can be pushed to a separate `preview/*` branch and viewed through a GitHub file proxy; nothing here deploys to GitHub Pages.
+
 ---
 
 <br/>
