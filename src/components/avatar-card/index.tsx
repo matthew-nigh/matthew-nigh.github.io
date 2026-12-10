@@ -58,7 +58,11 @@ const AvatarCard: React.FC<AvatarCardProps> = ({
               }`}
             >
               <img
-                src={profile.avatar ? profile.avatar : FALLBACK_IMAGE}
+                src={
+                  profile.avatar
+                    ? profile.avatar.replace(/^\//, import.meta.env.BASE_URL)
+                    : FALLBACK_IMAGE
+                }
                 alt={profile.name}
               />
             </div>
@@ -74,11 +78,13 @@ const AvatarCard: React.FC<AvatarCardProps> = ({
               </span>
             )}
           </h1>
-          <p className="mt-3 text-base-content text-opacity-60 font-mono">
-            {loading || !profile
-              ? skeleton({ widthCls: 'w-48', heightCls: 'h-5' })
-              : profile.bio}
-          </p>
+          {loading || !profile ? (
+            skeleton({ widthCls: 'w-48', heightCls: 'h-5', className: 'mt-3' })
+          ) : (
+            <p className="mt-3 text-base-content text-opacity-60 font-mono">
+              {profile.bio}
+            </p>
+          )}
         </div>
         {resumeFileUrl &&
           (loading ? (

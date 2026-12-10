@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
-import { PublicationView } from '../../utils/publications';
+import { publicationPath, PublicationView } from '../../utils/publications';
+import { directoryIndex } from '../../utils/preview';
 import { skeleton } from '../../utils';
 
 const PublicationCard = ({
@@ -43,7 +44,7 @@ const PublicationCard = ({
   const renderPublications = () => {
     return publications.map((item) => {
       const body = (
-        <div className="p-8 h-full w-full">
+        <div className="px-8 pt-8 pb-2 h-full w-full">
           <div className="flex items-center flex-col">
             <div className="w-full">
               <div className="px-4">
@@ -93,24 +94,28 @@ const PublicationCard = ({
         </div>
       );
 
-      if (!item.link) {
-        return (
-          <div className="card shadow-lg compact bg-base-100" key={item.id}>
-            {body}
-          </div>
-        );
-      }
-
       return (
-        <a
-          className="card shadow-lg compact bg-base-100 cursor-pointer"
-          key={item.id}
-          href={item.link}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {body}
-        </a>
+        <div className="card shadow-lg compact bg-base-100" key={item.id}>
+          {item.link ? (
+            <a
+              className="flex-1 rounded-box"
+              href={item.link}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {body}
+            </a>
+          ) : (
+            body
+          )}
+          <a
+            className="link mx-auto mb-8 text-sm"
+            href={`${import.meta.env.BASE_URL}${publicationPath(item.slug)}${directoryIndex}`}
+            aria-label={`Details for ${item.title}`}
+          >
+            Details
+          </a>
+        </div>
       );
     });
   };

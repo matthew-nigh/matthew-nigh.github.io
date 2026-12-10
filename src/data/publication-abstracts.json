@@ -1,0 +1,71 @@
+{
+  "_note": "Abstracts are the retrieved text from the cited source, unmodified except that OpenAlex's inverted-index math markup is rendered as plain text (e.g. 'μ ± 4σ'). 'summary' is a plain-language restatement of what the abstract says. Keyed by DOI (lowercase).",
+  "papers": {
+    "10.1109/itc64303.2026.00009": {
+      "title": "Beyond Monte Carlo: Improved Wafer Acceptance Test (WAT) Limit Setting via Correlation-Aware Synthetic Data Generation",
+      "abstract": "We contrast two approaches, Monte Carlo simulations and synthetic data generation, for generating additional Process Control Monitor (PCM) data, evaluating the strengths and weaknesses of each approach by comparing with real measurements from manufactured wafers. Monte Carlo simulations rely on repeated random sampling, and have been the traditional solution for the problem of needing additional PCM data. PCMs are small test structures placed in the scribe lines of the wafer, enabling electrical measurements to be conducted to monitor process variation during wafer manufacturing. PCMs are thus invaluable in assessing wafer health, maximizing yield and performance, and providing information to designers. One specific way they can be utilized is by informing the specification limits for each measurement. However, during the initial process ramp up, the amount of available data is limited and a need for additional data is paramount. To address this limitation, Monte Carlo simulations can be used but lack spatial awareness and have been shown to create unrealistic outcomes. Therefore, we demonstrate the value in using statistical machine learning for synthetically generating additional data from a limited amount of actual measurements. Finally, we show that μ ± 4σ specification limits derived from synthetic data from a single lot outperforms the same specification limits derived from the Monte Carlo data by containing 98.7% vs. 10.3% of the >7500 real wafers from a GlobalFoundries 12LP FinFet process.",
+      "abstractSource": "OpenAlex",
+      "abstractSourceUrl": "https://openalex.org/W7234506753",
+      "openAccess": [],
+      "summary": "This paper compares two ways of creating extra process control monitor (PCM) data when few real wafers are available: Monte Carlo simulation and machine-learning-based synthetic data generation. It reports that specification limits derived from synthetic data from a single lot contained 98.7% of more than 7,500 real wafers from a GlobalFoundries 12LP FinFET process, versus 10.3% for limits derived from Monte Carlo data."
+    },
+    "10.1145/3770743.3804428": {
+      "title": "STAMP: Semiconductor Tool-chain Attestation through Wafer-Level Machine Learning-based Process Monitoring",
+      "abstract": "We introduce a machine learning approach for distinguishing between wafers fabricated using a ratified chain of tools on a semiconductor manufacturing floor and unratified versions of the tool-chain based on metrology or wafer acceptance tests collected during manufacturing and testing. Our method exploits the systematic nature of process variation and captures the subtle causal relationships between tool exchanges and the resulting changes in physical dimensions or electrical characteristics of the silicon, which can then be used for enabling wafer-level tool-chain attestation. Effectiveness of our solution is demonstrated on a dataset of inline and e-test measurements from 7000 wafers fabricated with multiple tool-chain variants in a 12nm FinFET technology node.",
+      "abstractSource": "OpenAlex",
+      "abstractSourceUrl": "https://openalex.org/W7223242629",
+      "openAccess": [
+        {
+          "label": "Open access on the ACM Digital Library",
+          "url": "https://doi.org/10.1145/3770743.3804428"
+        }
+      ],
+      "summary": "This paper presents a machine learning method that can tell whether wafers were made with an approved chain of manufacturing tools or an unapproved variant, using metrology or wafer acceptance test measurements. It is demonstrated on inline and e-test measurements from 7,000 wafers made with multiple tool-chain variants in a 12nm FinFET technology node."
+    },
+    "10.1109/vts69484.2026.11563333": {
+      "title": "WALET: SHAP-Guided Classification of Wafer-Level E-Test Variability for Early Manufacturing Risk Detection",
+      "abstract": "Wafer-level variability has become a primary limiter of yield and a dominant driver of packaging scrap cost in advanced 3DIC systems. To enable early screening, we introduce WALET (Wafer-Level E-Test variability), a unified indicator derived from standardized electrical test parameters via geometric-mean aggregation, and define high- and low-variability wafers from the ±2σ WALET tails. Using inline metrology as predictors, we train an XGBoost classifier over 5,274 FinFET wafers and apply Shapley Additive exPlanations (SHAP) to obtain transparent feature attributions, highlighting dominant contributors across etch, critical-dimension, and device-uniformity monitors. SHAP-guided ±1σ perturbations of top-ranked inline parameters are further validated through k nearest neighbors within the production population, while SHAP-weighted Euclidean and Mahalanobis formulations quantify induced shifts in WALET. Positive SHAP-indicated perturbations consistently increase WALET and negative perturbations reduce it, demonstrating directional consistency with known process behavior. The proposed WALET-SHAP framework thus enables early identification of high-variability wafers and provides actionable guidance for inline process control and variability-aware wafer disposition in advanced nodes.",
+      "abstractSource": "OpenAlex",
+      "abstractSourceUrl": "https://openalex.org/W7165165176",
+      "openAccess": [],
+      "summary": "This paper introduces WALET, an indicator of wafer-level e-test variability, and uses an XGBoost classifier on inline metrology data from 5,274 FinFET wafers to identify high- and low-variability wafers early. SHAP is used to show which inline parameters drive the result, and the paper reports that SHAP-guided perturbations change WALET in the direction expected from known process behavior."
+    },
+    "10.1109/vts65138.2025.11022777": {
+      "title": "Enhancing Metrology to E-test Correlation Model Accuracy through Process Expertise Integration",
+      "abstract": "We demonstrate the value of integrating expert-level domain knowledge into Machine Learning (ML) model training, which becomes particularly important when modeling complex processes such as semiconductor manufacturing. Specifically, we discuss a machine learning-based methodology which correlates physical metrology measurements with process control monitoring electrical measurements by employing Multivariate Adaptive Regression Splines (MARS) and Non-Dominating Sorting Genetic Algorithm II (NSGA-II). Baseline effectiveness of this solution in predicting critical measurements for maintaining fabrication process integrity, such as yield shorts, ring oscillator active mode current (IDDA) and frequency differences, is assessed using actual High Volume Manufacturing (HVM) production data from an advanced FinFET technology node. Further improvements, however, can be obtained by leveraging domain-specific expertise. Indeed, as we demonstrate experimentally, model accuracy, training time, and explainability all improve when such expertise is integrated in the training process. Our results highlight the pitfalls of blindly applying machine learning and illustrate the value of including semiconductor experts in the development of machine learning models for process optimization-related tasks.",
+      "abstractSource": "OpenAlex",
+      "abstractSourceUrl": "https://openalex.org/W4411173447",
+      "openAccess": [],
+      "summary": "This paper shows that building expert process knowledge into machine learning models improves a model that predicts electrical process control monitoring measurements from physical metrology measurements. The method uses MARS and NSGA-II and is tested on production data from an advanced FinFET node. The paper reports that accuracy, training time and explainability all improve with expert input."
+    },
+    "10.1109/iccad66269.2025.11241009": {
+      "title": "Unveiling the Mask: Trusted Semiconductor Manufacturing through Wafer-Level Mask-Set Attestation",
+      "abstract": "We introduce machine learning-based solutions for differentiating wafers fabricated using trusted and untrusted mask-sets based on the typical metrology or wafer acceptance tests collected during semiconductor manufacturing and testing. Our methods leverage the systematic nature of process variation and capture the subtle causality between mask modifications and either physical dimensions or electrical characteristics of the produced silicon, which can then be used for the purpose of wafer-level mask-set attestation. Effectiveness of our solutions is demonstrated on a dataset of inline and e-test measurements from 8000 wafers fabricated with multiple variants of a mask-set in the GlobalFoundries 12LP FinFET technology node.",
+      "abstractSource": "OpenAlex",
+      "abstractSourceUrl": "https://openalex.org/W4416429982",
+      "openAccess": [],
+      "summary": "This paper presents machine learning methods that tell apart wafers made with trusted and untrusted mask-sets, using the metrology or wafer acceptance test data already collected during manufacturing. It is demonstrated on inline and e-test measurements from 8,000 wafers made with multiple mask-set variants in the GlobalFoundries 12LP FinFET technology node."
+    },
+    "10.1109/itc51657.2024.00042": {
+      "title": "Generation and Quality Evaluation of Synthetic Process Control Monitoring Data",
+      "abstract": "We discuss the problem of generating synthetic Process Control Monitoring (PCM) data and evaluating how accurately it reflects the distribution of actual measurements from manufactured wafers. PCMs are small test structures placed in the scribe lines of the wafer, on which electrical tests (E-tests) are conducted to monitor the impact of process variation on a manufactured wafer. Besides its immediate use in assessing and controlling wafer health, collective PCM data holds invaluable information for process engineers who seek to maximize yield and performance across process corners. Yet availability of such data is limited during the ramp-up phase of a process, when it is needed the most. To address this limitation, we introduce a methodology that leverages correlations across E-test measurements and across wafer locations to generate a large synthetic population from a small data sample. Furthermore, we discuss statistical metrics that can be used to evaluate the accuracy of the synthetically generated vis-à-vis the actual population. Effectiveness of our solution is experimentally validated using E-test data from ~8K wafers fabricated in an advanced GlobalFoundries FinFET node.",
+      "abstractSource": "OpenAlex",
+      "abstractSourceUrl": "https://openalex.org/W4404848956",
+      "openAccess": [],
+      "summary": "This paper presents a method for generating a large synthetic population of process control monitoring (PCM) data from a small sample of real wafers by using correlations across e-test measurements and across wafer locations. It also discusses statistical metrics for judging how closely the synthetic data matches the real data, and validates the approach on e-test data from about 8,000 wafers from an advanced GlobalFoundries FinFET node."
+    },
+    "10.1109/icip46576.2022.9897190": {
+      "title": "Efficient CNN-Based Super Resolution Algorithms for mmWave Mobile Radar Imaging",
+      "abstract": "In this paper, we introduce an innovative super resolution approach to emerging modes of near-field synthetic aperture radar (SAR) imaging. Recent research extends convolutional neural network (CNN) architectures from the optical to the electromagnetic domain to achieve super resolution on images generated from radar signaling. Specifically, near-field synthetic aperture radar (SAR) imaging, a method for generating high-resolution images by scanning a radar across space to create a synthetic aperture, is of interest due to its high-fidelity spatial sensing capability, low cost devices, and large application space. Since SAR imaging requires large aperture sizes to achieve high resolution, super-resolution algorithms are valuable for many applications. Freehand smartphone SAR, an emerging sensing modality, requires irregular SAR apertures in the near-field and computation on mobile devices. Achieving efficient high-resolution SAR images from irregularly sampled data collected by freehand motion of a smartphone is a challenging task. In this paper, we propose a novel CNN architecture to achieve SAR image super-resolution for mobile applications by employing state-of-the-art SAR processing and deep learning techniques. The proposed algorithm is verified via simulation and an empirical study. Our algorithm demonstrates high-efficiency and high-resolution radar imaging for near-field scenarios with irregular scanning geometries.",
+      "abstractSource": "arXiv",
+      "abstractSourceUrl": "https://arxiv.org/abs/2305.02092",
+      "openAccess": [
+        {
+          "label": "arXiv preprint",
+          "url": "https://arxiv.org/abs/2305.02092"
+        }
+      ],
+      "summary": "This paper proposes a convolutional neural network (CNN) for super-resolution of near-field synthetic aperture radar (SAR) images, aimed at mobile devices, where a smartphone is moved freehand and collects irregularly sampled data. It is verified by simulation and an empirical study, and the paper reports efficient, high-resolution imaging for near-field scenarios with irregular scanning geometries."
+    }
+  }
+}
