@@ -1,5 +1,6 @@
 import catalogJson from '../data/publications.json';
 import overridesJson from '../data/publication-overrides.json';
+import slugsJson from '../data/publication-slugs.json';
 
 export interface CatalogPaper {
   id: string;
@@ -7,6 +8,7 @@ export interface CatalogPaper {
   year?: number;
   venue?: string;
   authors?: string[];
+  doi?: string;
   url?: string;
   citationCount?: number;
 }
@@ -32,6 +34,7 @@ interface OverrideEntry {
     title: string;
     venue?: string;
     year?: number | null;
+    doi?: string;
     url?: string;
   };
 }
@@ -47,15 +50,35 @@ interface OverridesFile {
 
 export interface PublicationView {
   id: string;
+  slug: string;
   title: string;
   venue: string;
   year: number | null;
   authors: string[];
+  doi?: string;
   link: string;
   description: string;
   badges: string[];
   order: number | null;
 }
+
+const configuredSlugs = new Map(Object.entries(slugsJson));
+
+export const publicationPath = (slug: string): string =>
+  `publications/${slug}/`;
+
+export const publicationDoiUrl = (doi?: string): string | undefined =>
+  doi && `https://doi.org/${doi}`;
+
+const slugifyTitle = (title: string): string =>
+  title
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 64)
+    .replace(/-$/, '') || 'paper';
 
 const matches = (
   paper: { title?: string; year?: number | null; venue?: string },
@@ -95,16 +118,37 @@ export const buildPublicationView = (
   const scholarUrl = overrides.scholarUrl || '';
   const entries = overrides.entries || [];
   const used = new Set<string>();
+  const reservedSlugs = new Set(configuredSlugs.values());
+  const getSlug = (title: string, entry?: OverrideEntry): string => {
+    if (entry && !used.has(entry.id)) {
+      const configuredSlug = configuredSlugs.get(entry.id);
+      if (configuredSlug) return configuredSlug;
+    }
+
+    const baseSlug = slugifyTitle(title);
+    let slug = baseSlug;
+    for (let suffix = 2; reservedSlugs.has(slug); suffix++) {
+      slug = `${baseSlug}-${suffix}`;
+    }
+    reservedSlugs.add(slug);
+    return slug;
+  };
+
   const cards: PublicationView[] = (catalog.papers || []).map((paper) => {
     const entry = entries.find((candidate) => matches(paper, candidate.match));
+    const slug = getSlug(paper.title, entry);
+    const doi = entry?.omitDoi ? undefined : entry?.fallback?.doi || paper.doi;
     if (entry) used.add(entry.id);
     return {
       id: paper.id,
+      slug,
       title: paper.title.replace(/mmwave/gi, 'mmWave'),
       venue: paper.venue || '',
       year: paper.year ?? null,
       authors: entry?.authors || paper.authors || [],
+      doi,
       link:
+        publicationDoiUrl(doi) ||
         entry?.url ||
         (entry?.omitDoi && /doi\.org/i.test(paper.url || '')
           ? scholarUrl
@@ -118,13 +162,17 @@ export const buildPublicationView = (
 
   entries.forEach((entry) => {
     if (used.has(entry.id) || !entry.fallback) return;
+    const doi = entry.omitDoi ? undefined : entry.fallback.doi;
     cards.push({
       id: entry.id,
+      slug: getSlug(entry.fallback.title, entry),
       title: entry.fallback.title,
       venue: entry.fallback.venue || '',
       year: entry.fallback.year ?? null,
       authors: entry.authors || entry.fallback.authors || [],
-      link: entry.url || entry.fallback.url || scholarUrl,
+      doi,
+      link:
+        publicationDoiUrl(doi) || entry.url || entry.fallback.url || scholarUrl,
       description: entry.note || '',
       badges: entry.badge ? [entry.badge] : [],
       order: entry.order ?? null,

@@ -1,0 +1,110 @@
+name: Publish pull request previews
+
+on:
+  workflow_run:
+    workflows: [Build pull request preview]
+    types: [completed]
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      cleanup_pr:
+        description: PR number to remove. Leave blank to redeploy.
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  assemble:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.previews.outputs.deploy }}
+    steps:
+      - name: Check out trusted production source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update stored previews
+        id: previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          PR_NUMBER: ${{ github.event.number }}
+          CLEANUP_PR: ${{ inputs.cleanup_pr }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            artifact_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+              | jq -ers --arg name "preview-dist-$RUN_ATTEMPT" '
+                [.[].artifacts[] | select(.name == $name and .expired == false)]
+                | if length == 1 then .[0].id else error("Expected one preview artifact") end
+              ')
+            archive="$RUNNER_TEMP/preview-dist.zip"
+            preview="$RUNNER_TEMP/preview-dist"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$archive"
+            number=$(python3 scripts/extract-preview.py "$archive" "$preview")
+
+            # Fork runs can have an empty workflow_run.pull_requests list.
+            # Verify the artifact's PR against the current PR and trusted run metadata.
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number")
+            if ! jq -e --argjson pr "$pr" '
+              .workflow_run as $run |
+              $pr.state == "open" and $pr.base.ref == "main" and
+              $pr.base.repo.id == .repository.id and
+              $pr.head.repo.id == $pr.base.repo.id and
+              $pr.head.repo.id == $run.head_repository.id and
+              $pr.head.ref == $run.head_branch and $pr.head.sha == $run.head_sha and
+              (($run.pull_requests | length) == 0 or
+                any($run.pull_requests[]; .number == $pr.number))
+            ' "$GITHUB_EVENT_PATH" >/dev/null; then
+              echo "Skipping preview for a fork PR or a PR that is closed, stale, or mismatched."
+              exit 0
+            fi
+            bash scripts/pages-previews.sh store "$number" "$preview"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            # Skip an older close event if the PR reopened while this run queued.
+            state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .state)
+            if [[ "$state" != closed ]]; then
+              exit 0
+            fi
+            bash scripts/pages-previews.sh remove "$PR_NUMBER"
+          elif [[ -n "$CLEANUP_PR" ]]; then
+            bash scripts/pages-previews.sh remove "$CLEANUP_PR"
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble Pages
+        if: steps.previews.outputs.deploy == 'true'
+        uses: ./.github/actions/assemble-pages
+
+  deploy:
+    if: needs.assemble.outputs.deploy == 'true'
+    needs: assemble
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
