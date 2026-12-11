@@ -11,6 +11,10 @@ export interface PublicationPageConfig {
   themeConfig?: ThemeConfig;
 }
 
+const maxTitleLength = 60;
+const maxDescriptionLength = 160;
+const publicationLinkClass = 'link inline-flex min-h-[30px] items-center px-2';
+
 const PublicationPage = ({
   config,
   paper,
@@ -30,12 +34,30 @@ const PublicationPage = ({
   const abstract = details?.abstract?.trim() ? details.abstract : undefined;
   const summary = abstract ? details?.summary : undefined;
   const openAccess = details?.openAccess || [];
-  const venueAndYear = [paper.venue, paper.year].filter(Boolean).join(' · ');
+  const venueAndYear = [paper.venue, paper.year].filter(Boolean).join(' ');
   const doiUrl = publicationDoiUrl(paper.doi);
   const authorName = config.structuredData.name;
-  const title = `${paper.title} | ${authorName}`;
-  const description =
-    summary || [paper.title, venueAndYear].filter(Boolean).join(' — ');
+  const titleSuffix = ` | ${authorName}`;
+  const fallbackTitle =
+    paper.title.length + titleSuffix.length <= maxTitleLength
+      ? paper.title
+      : 'Research Publication';
+  const title = `${details?.shortTitle ?? fallbackTitle}${titleSuffix}`;
+  const publicationDescription = [paper.title, venueAndYear]
+    .filter(Boolean)
+    .join(' — ');
+  const metaDescription =
+    details?.metaDescription ??
+    (publicationDescription.length <= maxDescriptionLength
+      ? publicationDescription
+      : `Research publication listed on ${authorName}’s site.`);
+  if (
+    title.length > maxTitleLength ||
+    metaDescription.length > maxDescriptionLength
+  ) {
+    throw new Error(`Publication metadata exceeds length limits: ${paper.id}`);
+  }
+
   const article = {
     '@context': 'https://schema.org',
     '@type': 'ScholarlyArticle',
@@ -55,7 +77,7 @@ const PublicationPage = ({
     sameAs: doiUrl,
     url: doiUrl || canonical,
     abstract,
-    description,
+    description: summary || publicationDescription,
     inLanguage: 'en',
     isAccessibleForFree: openAccess.length > 0,
   };
@@ -77,13 +99,13 @@ const PublicationPage = ({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {isPreviewBuild && <meta name="robots" content="noindex, nofollow" />}
         <title>{title}</title>
-        <meta name="description" content={description} />
+        <meta name="description" content={metaDescription} />
         <link rel="canonical" href={canonical} />
         <link rel="icon" href={`${homePath}favicon.ico`} />
         <meta property="og:type" content="article" />
         <meta property="og:url" content={canonical} />
         <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
+        <meta property="og:description" content={metaDescription} />
         <meta property="og:image" content={config.seo.imageURL} />
         <meta property="og:image:alt" content={authorName} />
         {stylesheets.map((href) => (
@@ -99,20 +121,20 @@ const PublicationPage = ({
       <body className="min-h-screen bg-base-200 text-base-content">
         <main className="max-w-3xl mx-auto p-4 sm:p-8">
           <nav className="mb-4 flex items-center justify-between gap-2 text-sm">
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <div className="flex flex-wrap gap-2">
               <a
-                className="link"
+                className={publicationLinkClass}
                 href={`${homePath}${directoryIndex}#publications`}
               >
                 Back to homepage
               </a>
               {scholarUrl && (
-                <a className="link" href={scholarUrl}>
+                <a className={publicationLinkClass} href={scholarUrl}>
                   Google Scholar profile
                 </a>
               )}
               {paper.link && (
-                <a className="link" href={paper.link}>
+                <a className={publicationLinkClass} href={paper.link}>
                   Full Publication
                 </a>
               )}
@@ -140,13 +162,16 @@ const PublicationPage = ({
               {doiUrl ? (
                 <p>
                   DOI:{' '}
-                  <a className="link break-words" href={doiUrl}>
+                  <a
+                    className={`${publicationLinkClass} max-w-full break-all align-middle`}
+                    href={doiUrl}
+                  >
                     {paper.doi}
                   </a>
                 </p>
               ) : (
                 paper.link && (
-                  <a className="link" href={paper.link}>
+                  <a className={publicationLinkClass} href={paper.link}>
                     Publication link
                   </a>
                 )

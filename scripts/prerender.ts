@@ -13,6 +13,7 @@ interface ServerEntry {
     appHtml: string;
     headHtml: string;
     pages: { path: string; html: string }[];
+    notFoundHtml: string;
     sitemap: string;
   };
 }
@@ -67,11 +68,8 @@ export default function prerender(
         const server: ServerEntry = await import(
           pathToFileURL(join(outDir, 'entry-server.mjs')).href
         );
-        const { appHtml, headHtml, pages, sitemap } = server.renderSite(
-          siteConfig,
-          stylesheets,
-          themeScript,
-        );
+        const { appHtml, headHtml, pages, notFoundHtml, sitemap } =
+          server.renderSite(siteConfig, stylesheets, themeScript);
         await writeFile(
           indexPath,
           index
@@ -86,8 +84,10 @@ export default function prerender(
             await writeFile(join(pageDir, 'index.html'), html);
           }),
         );
-        // The sitemap is generated from the same pages written to dist.
-        await writeFile(join(distDir, 'sitemap.xml'), sitemap);
+        await Promise.all([
+          writeFile(join(distDir, '404.html'), notFoundHtml),
+          writeFile(join(distDir, 'sitemap.xml'), sitemap),
+        ]);
       } finally {
         await rm(outDir, { recursive: true, force: true });
       }

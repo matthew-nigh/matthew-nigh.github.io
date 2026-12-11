@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import type { HelmetServerState } from 'react-helmet-async';
 import GitProfile from './components/gitprofile';
+import NotFoundPage from './components/not-found-page';
 import PublicationPage, {
   type PublicationPageConfig,
 } from './components/publication-page';
@@ -40,6 +41,15 @@ export const renderSite = (
     return { path, canonical, html: `<!doctype html>${html}` };
   });
 
+  const notFoundHtml = renderToStaticMarkup(
+    <NotFoundPage
+      authorName={config.structuredData.name}
+      themeConfig={config.themeConfig}
+      stylesheets={stylesheets}
+      themeScript={themeScript}
+    />,
+  );
+
   const urls = [config.seo.siteUrl, ...pages.map(({ canonical }) => canonical)];
   const sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -52,5 +62,11 @@ export const renderSite = (
     '',
   ].join('\n');
 
-  return { appHtml, headHtml, pages, sitemap };
+  return {
+    appHtml,
+    headHtml,
+    pages,
+    notFoundHtml: `<!doctype html>${notFoundHtml}`,
+    sitemap,
+  };
 };

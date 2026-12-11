@@ -105,9 +105,9 @@ const PublicationCard = ({
               </div>
             </div>
           </div>
-          <div className="mx-auto mb-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
+          <div className="mx-auto mb-8 flex flex-wrap justify-center gap-x-2 gap-y-2 text-sm">
             <a
-              className="link relative z-10"
+              className="link relative z-10 inline-flex min-h-[30px] items-center px-2"
               href={detailsHref}
               aria-label={`Details for ${item.title}`}
             >
@@ -115,7 +115,7 @@ const PublicationCard = ({
             </a>
             {item.link && (
               <a
-                className="link relative z-10"
+                className="link relative z-10 inline-flex min-h-[30px] items-center px-2"
                 href={item.link}
                 target="_blank"
                 rel="noopener noreferrer"
