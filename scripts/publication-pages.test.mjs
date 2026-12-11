@@ -7,6 +7,16 @@ import { build, createServer } from 'vite';
 
 const itcDoi = '10.1109/ITC64303.2026.00009';
 const itcDoiUrl = `https://doi.org/${itcDoi}`;
+const itcVenue = 'IEEE International Test Conference (ITC)';
+const knownSlugs = [
+  'beyond-monte-carlo-wat-limit-setting',
+  'synthetic-pcm-data-itc-2024',
+  'stamp-tool-chain-attestation',
+  'walet-shap-e-test-variability',
+  'unveiling-the-mask',
+  'metrology-etest-correlation',
+  'cnn-super-resolution-mmwave-radar',
+];
 
 test('publication paths and abstract lookup use the same catalog data as the homepage', async (t) => {
   const vite = await createServer({
@@ -23,6 +33,22 @@ test('publication paths and abstract lookup use the same catalog data as the hom
   const { publicationView, publicationPath, buildPublicationView } =
     publicationModule;
   const { getPublicationAbstract } = abstractModule;
+  const knownPapers = publicationView.papers.filter(({ slug }) =>
+    knownSlugs.includes(slug),
+  );
+  assert.deepEqual(
+    knownPapers.map(({ slug }) => slug),
+    knownSlugs,
+  );
+  assert.deepEqual(
+    knownPapers.map(({ authors }) => authors.indexOf('Matthew Nigh') + 1),
+    [1, 1, 3, 2, 3, 2, 4],
+  );
+  for (const { doi } of knownPapers) {
+    const { shortTitle, metaDescription } = getPublicationAbstract(doi);
+    assert.ok(shortTitle.trim());
+    assert.ok(metaDescription.length >= 150 && metaDescription.length <= 160);
+  }
 
   const beyondMonteCarlo = publicationView.papers.find((paper) =>
     paper.title.startsWith('Beyond Monte Carlo:'),
@@ -33,6 +59,7 @@ test('publication paths and abstract lookup use the same catalog data as the hom
   );
   assert.equal(beyondMonteCarlo.link, itcDoiUrl);
   assert.equal(beyondMonteCarlo.doi, itcDoi);
+  assert.equal(beyondMonteCarlo.venue, itcVenue);
   const abstract = getPublicationAbstract(beyondMonteCarlo.doi);
   assert.match(abstract.abstract, /^We contrast two approaches/);
   assert.equal(
@@ -85,6 +112,25 @@ test('prerendered cards and publication pages have crawlable links and a shared 
     publications,
     /<a [^>]*href="\/publications\/beyond-monte-carlo-wat-limit-setting\/"[^>]*>Details<\/a><a [^>]*href="https:\/\/doi\.org\/10\.1109\/ITC64303\.2026\.00009"[^>]*>Full Publication<\/a>/,
   );
+  assert.ok(publications.includes(`${itcVenue} 2026`));
+
+  const cardSlugs = Array.from(
+    publications.matchAll(
+      /href="\/publications\/([^/]+)\/"[^>]*>Details<\/a>/g,
+    ),
+    ([, slug]) => slug,
+  );
+  assert.deepEqual(
+    cardSlugs.filter((slug) => knownSlugs.includes(slug)),
+    knownSlugs,
+  );
+  const sitemap = await readFile(join(outDir, 'sitemap.xml'), 'utf8');
+  const sitemapSlugs = Array.from(
+    sitemap.matchAll(/\/publications\/([^/]+)\/<\/loc>/g),
+    ([, slug]) => slug,
+  );
+  assert.deepEqual(sitemapSlugs, cardSlugs);
+  assert.doesNotMatch(sitemap, /404\.html/);
 
   let openAnchor = false;
   for (const [tag] of publications.matchAll(/<\/?a(?=[\s>])[^>]*>/g)) {
@@ -97,6 +143,11 @@ test('prerendered cards and publication pages have crawlable links and a shared 
   const themeScript = /<script id="site-theme">([\s\S]+?)<\/script>/;
   const homeTheme = home.split('</head>')[0].match(themeScript)?.[1].trim();
   assert.ok(homeTheme?.includes('gitprofile-theme'));
+  const notFound = await readFile(join(outDir, '404.html'), 'utf8');
+  assert.equal(notFound.match(themeScript)?.[1].trim(), homeTheme);
+  assert.match(notFound, /<meta name="robots" content="noindex"\/>/);
+  assert.match(notFound, /href="\/">Back to homepage/);
+  assert.match(notFound, /<link rel="stylesheet" href="\/assets\//);
 
   const papers = await readdir(join(outDir, 'publications'));
   assert.equal(
@@ -108,11 +159,28 @@ test('prerendered cards and publication pages have crawlable links and a shared 
       join(outDir, 'publications', slug, 'index.html'),
       'utf8',
     );
+    const head = html.split('</head>')[0];
+    assert.equal(head.match(themeScript)?.[1].trim(), homeTheme, slug);
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = head.match(
+      /<meta name="description" content="([^"]+)"/,
+    )?.[1];
+    assert.ok(title && description, slug);
+    if (knownSlugs.includes(slug)) {
+      assert.ok(title.length <= 60, slug);
+      assert.ok(description.length <= 160, slug);
+    }
     assert.equal(
-      html.split('</head>')[0].match(themeScript)?.[1].trim(),
-      homeTheme,
+      head.match(/<meta property="og:title" content="([^"]+)"/)?.[1],
+      title,
       slug,
     );
+    assert.equal(
+      head.match(/<meta property="og:description" content="([^"]+)"/)?.[1],
+      description,
+      slug,
+    );
+    assert.doesNotMatch(head, /twitter:/, slug);
     assert.match(html, /<button[^>]*data-theme-toggle/, slug);
     assert.match(
       html,
@@ -120,6 +188,7 @@ test('prerendered cards and publication pages have crawlable links and a shared 
       slug,
     );
     if (slug === 'beyond-monte-carlo-wat-limit-setting') {
+      assert.ok(html.includes(`<p>${itcVenue} 2026</p>`));
       assert.ok(html.includes(`href="${itcDoiUrl}">Full Publication</a>`));
       assert.ok(html.includes(`href="${itcDoiUrl}">${itcDoi}</a>`));
     }
