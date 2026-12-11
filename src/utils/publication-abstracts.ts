@@ -1,6 +1,8 @@
 import abstractsJson from '../data/publication-abstracts.json';
 
 interface PublicationAbstract {
+  shortTitle?: string;
+  metaDescription?: string;
   abstract?: string;
   abstractSource?: string;
   abstractSourceUrl?: string;
