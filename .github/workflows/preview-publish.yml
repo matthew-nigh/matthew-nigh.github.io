@@ -2,11 +2,10 @@ name: Publish pull request previews
 
 on:
   workflow_run:
-    workflows: [Build pull request preview]
+    workflows:
+      - Build pull request preview
+      - Request pull request preview cleanup
     types: [completed]
-  pull_request_target:
-    branches: [main]
-    types: [closed]
   workflow_dispatch:
     inputs:
       cleanup_pr:
@@ -31,8 +30,9 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.event == 'pull_request' &&
-       github.event.workflow_run.conclusion == 'success') ||
-      github.event_name == 'pull_request_target' ||
+       github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.name == 'Build pull request preview' ||
+        github.event.workflow_run.name == 'Request pull request preview cleanup')) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     outputs:
@@ -47,13 +47,14 @@ jobs:
         id: previews
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-          PR_NUMBER: ${{ github.event.number }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           CLEANUP_PR: ${{ inputs.cleanup_pr }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+          if [[ "$RUN_NAME" == 'Build pull request preview' ]]; then
             artifact_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
               | jq -ers --arg name "preview-dist-$RUN_ATTEMPT" '
                 [.[].artifacts[] | select(.name == $name and .expired == false)]
@@ -81,13 +82,25 @@ jobs:
               exit 0
             fi
             bash scripts/pages-previews.sh store "$number" "$preview"
-          elif [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
-            # Skip an older close event if the PR reopened while this run queued.
-            state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .state)
-            if [[ "$state" != closed ]]; then
+          elif [[ "$RUN_NAME" == 'Request pull request preview cleanup' ]]; then
+            # The pulls list includes closed PRs that were never merged.
+            numbers=$(gh api --paginate -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+                -f state=closed -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" \
+              | jq -r --slurpfile event "$GITHUB_EVENT_PATH" '
+                $event[0].workflow_run as $run | .[] | select(
+                  .state == "closed" and .base.ref == "main" and
+                  .base.repo.id == $event[0].repository.id and
+                  .head.repo.id == .base.repo.id and .head.repo.id == $run.head_repository.id and
+                  .head.ref == $run.head_branch and .head.sha == $run.head_sha
+                ) | .number
+              ')
+            if [[ -z "$numbers" ]]; then
+              echo "No matching closed pull requests. Skipping preview cleanup."
               exit 0
             fi
-            bash scripts/pages-previews.sh remove "$PR_NUMBER"
+            while IFS= read -r number; do
+              bash scripts/pages-previews.sh remove "$number"
+            done <<< "$numbers"
           elif [[ -n "$CLEANUP_PR" ]]; then
             bash scripts/pages-previews.sh remove "$CLEANUP_PR"
           fi
