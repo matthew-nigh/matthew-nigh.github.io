@@ -22,7 +22,7 @@ npm run preview
 
 `src/data/publications.json` is generated from [DBLP pid 339/2053](https://dblp.org/pid/339/2053) (SPARQL) and [Semantic Scholar author 2189908711](https://www.semanticscholar.org/author/2189908711). Those IDs were checked against Matthew's known titles, including the ITC 2024 synthetic process-control paper, the ICIP 2022 radar super-resolution paper, and "Unveiling the Mask".
 
-Hand-curated extras live in `src/data/publication-overrides.json`: display order, highlight flags, the Best Paper Honorable Mention badge, the ITC 2026 title "Beyond Monte Carlo: Improved Wafer Acceptance Test (WAT) Limit Setting via Correlation-Aware Synthetic Data Generation", and the under-review entry. The update script never writes that file. A catalog paper whose title includes "Beyond Monte Carlo" and whose year is 2026 picks up that override, so the fallback title is replaced once DBLP or Semantic Scholar indexes the paper.
+Hand-curated publication data lives in `src/data/publication-overrides.json`. It includes display order, highlights, badges, and the ITC 2026 paper's fallback record. A 2026 catalog paper whose title includes "Beyond Monte Carlo" uses the indexed title and the curated DOI from that record. The updater writes only `src/data/publications.json`.
 
 The update merges into the existing catalog. A paper that DBLP or Semantic Scholar omits stays in `publications.json`. An arXiv copy of a conference paper is folded into the conference record. Citation counts are stored when Semantic Scholar provides them.
 
@@ -42,9 +42,21 @@ Repository settings this needs after merge:
 - If `main` is protected, allow `github-actions[bot]` to push, or the scheduled run will fail.
 - A push made with the default `GITHUB_TOKEN` does not start other workflows. When the catalog changes, this workflow deploys GitHub Pages itself. That deploy uses the existing `github-pages` environment.
 
-## SEO
+## Prerendering and publication pages
 
-This is a single-page Vite app, so the tags that `jekyll-seo-tag` and `jekyll-sitemap` would add on a Jekyll site are in `index.html`, `public/sitemap.xml`, and `public/robots.txt` instead. The sitemap lists the canonical homepage and `robots.txt` allows all crawlers.
+`npm run build` uses React to render the homepage into `dist/index.html`. One inline script applies the saved theme before paint and handles the theme switch on the homepage and publication pages. `npm run dev` serves the client-rendered homepage. Use `npm run preview` after building to browse the generated publication pages.
+
+The build writes one static page per publication under `dist/publications/` and generates `dist/sitemap.xml` from those canonical production URLs and the homepage. `public/robots.txt` points to the sitemap and disallows crawling `/preview/`. Existing short slugs are pinned by override ID in `src/data/publication-slugs.json`. New papers get a slug from their title.
+
+To add an abstract for a new paper, add an entry under `papers` in `src/data/publication-abstracts.json` keyed by the lowercase DOI from the catalog. Copy the source abstract verbatim into `abstract` and set `abstractSource`, `abstractSourceUrl`, and `summary` (in plain language). Set `openAccess` to a list of `{ "label": "...", "url": "..." }` objects for available open copies, or `[]`.
+
+### Pull request previews
+
+After both preview workflows are on `main`, opening, updating, or reopening a PR from a branch in this repository against `main` builds its preview at `https://matthew-nigh.github.io/preview/pr-<number>/`. Preview pages use their own base path and include `noindex, nofollow`. They share the production site's origin, so open previews only for PRs whose code you trust.
+
+The read-only PR workflow uploads a build artifact. The publisher checks the artifact against the current PR and stores its static files on the orphan `site-previews` branch. GitHub Pages serves the artifact assembled from production and those stored previews. The production deployment, weekly catalog update, and preview publisher all use the same assembly action. Closing a PR removes its preview. Under Actions → Publish pull request previews → Run workflow on `main`, enter a PR number to remove its preview or leave the field blank to redeploy.
+
+For a manual snapshot, run `SITE_PREVIEW=1 SITE_PREVIEW_BASE=/<path-it-is-served-from>/ npm run build`. Preview builds use explicit `index.html` links so they also work on snapshot hosts that require the filename. A normal `npm run build` produces indexable production pages.
 
 ---
 

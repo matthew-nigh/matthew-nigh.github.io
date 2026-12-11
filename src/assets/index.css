@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+html:not([data-theme-switch]) [data-theme-toggle],
+html:not([data-theme='night']) .theme-toggle-day,
+html[data-theme='night'] .theme-toggle-night {
+  display: none;
+}
+
 * {
   scrollbar-width: thin;
 }

@@ -11,7 +11,8 @@ import {
 } from './publications-lib.mjs';
 
 const conference = {
-  title: 'Efficient CNN-Based Super Resolution Algorithms for Mmwave Mobile Radar Imaging.',
+  title:
+    'Efficient CNN-Based Super Resolution Algorithms for Mmwave Mobile Radar Imaging.',
   year: 2022,
   venue: 'IEEE International Conference on Image Processing (ICIP)',
   authors: [
@@ -29,7 +30,8 @@ const conference = {
 };
 
 const preprint = {
-  title: 'Efficient CNN-based Super Resolution Algorithms for mmWave Mobile Radar Imaging',
+  title:
+    'Efficient CNN-based Super Resolution Algorithms for mmWave Mobile Radar Imaging',
   year: 2023,
   venue: 'CoRR',
   authors: ['Christos Vasileiou', 'Matthew Nigh'],
@@ -117,15 +119,18 @@ test('a longer source title replaces a short stub and keeps citation counts', ()
 });
 
 test('an empty incoming author list does not wipe DBLP authors', () => {
-  const merged = mergeCatalog([conference], [
-    {
-      title: conference.title,
-      doi: conference.doi,
-      citationCount: 30,
-      authors: [],
-      sources: ['semantic-scholar'],
-    },
-  ]);
+  const merged = mergeCatalog(
+    [conference],
+    [
+      {
+        title: conference.title,
+        doi: conference.doi,
+        citationCount: 30,
+        authors: [],
+        sources: ['semantic-scholar'],
+      },
+    ],
+  );
   assert.equal(merged[0].authors[3], 'Matthew Nigh');
   assert.equal(merged[0].citationCount, 30);
 });
@@ -159,10 +164,7 @@ test('DBLP rows become ordered author lists and expanded venues', () => {
   ]);
   assert.equal(papers.length, 1);
   assert.deepEqual(papers[0].authors, ['Matthew Nigh', 'John M. Carulli']);
-  assert.equal(
-    papers[0].venue,
-    'IEEE International Test Conference (ITC)',
-  );
+  assert.equal(papers[0].venue, 'IEEE International Test Conference (ITC)');
   assert.equal(papers[0].preprint, false);
 });
 
@@ -230,6 +232,13 @@ test('ITC 2026 override keeps the full title and still matches an indexed paper'
     .toLowerCase()
     .includes(match.titleIncludes.toLowerCase());
   assert.equal(entry.fallback.title, indexed.title);
+  assert.equal(entry.fallback.doi, '10.1109/ITC64303.2026.00009');
+  assert.equal(
+    entry.fallback.url,
+    'https://doi.org/10.1109/ITC64303.2026.00009',
+  );
+  assert.equal(entry.omitDoi, undefined);
+  assert.equal(entry.url, undefined);
   assert.equal(match.year, 2026);
   assert.equal(titleMatches && indexed.year === match.year, true);
   assert.equal(/todo/i.test(JSON.stringify(entry)), false);
@@ -248,36 +257,63 @@ test('the updater may only write publications.json', () => {
 async function loadPublicationView() {
   const { transpileModule, ModuleKind } = (await import('typescript')).default;
   const source = fs.readFileSync(
-    new URL('../src/utils/publications.ts', import.meta.url), 'utf8',
+    new URL('../src/utils/publications.ts', import.meta.url),
+    'utf8',
   );
   const { outputText } = transpileModule(source, {
     compilerOptions: { module: ModuleKind.CommonJS, esModuleInterop: true },
   });
   const exports = {};
-  const requireJson = (name) => JSON.parse(fs.readFileSync(
-    new URL(`../src/data/${name.split('/').pop()}`, import.meta.url), 'utf8',
-  ));
+  const requireJson = (name) =>
+    JSON.parse(
+      fs.readFileSync(
+        new URL(`../src/data/${name.split('/').pop()}`, import.meta.url),
+        'utf8',
+      ),
+    );
   new Function('require', 'exports', outputText)(requireJson, exports);
   return exports;
 }
 
 test('display overrides survive catalog merges and omit citation metadata', async () => {
   const { buildPublicationView, publicationView } = await loadPublicationView();
-  const overrides = JSON.parse(fs.readFileSync(
-    new URL('../src/data/publication-overrides.json', import.meta.url), 'utf8',
-  ));
-  const beyond = overrides.entries.find(e => e.id === 'beyond-monte-carlo-itc-2026');
-  const stamp = overrides.entries.find(e => e.id === 'stamp-dac-2026');
-  const refreshed = mergeCatalog([], [
-    { title: beyond.fallback.title, year: 2026, authors: ['M. Nigh'], doi: '10.example/unverified', citationCount: 99 },
-    { title: 'STAMP: Semiconductor Tool-chain Attestation', year: 2026, authors: ['S. Tellakula', 'J. Carulli'], citationCount: 100 },
-  ]);
+  const overrides = JSON.parse(
+    fs.readFileSync(
+      new URL('../src/data/publication-overrides.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const beyond = overrides.entries.find(
+    (e) => e.id === 'beyond-monte-carlo-itc-2026',
+  );
+  const stamp = overrides.entries.find((e) => e.id === 'stamp-dac-2026');
+  const refreshed = mergeCatalog(
+    [],
+    [
+      {
+        title: beyond.fallback.title,
+        year: 2026,
+        authors: ['M. Nigh'],
+        doi: '10.example/unverified',
+        citationCount: 99,
+      },
+      {
+        title: 'STAMP: Semiconductor Tool-chain Attestation',
+        year: 2026,
+        authors: ['S. Tellakula', 'J. Carulli'],
+        citationCount: 100,
+      },
+    ],
+  );
   const view = buildPublicationView({ papers: refreshed }, overrides);
   assert.deepEqual(view.papers[0].authors, stamp.authors);
   assert.deepEqual(view.papers[1].authors, beyond.authors);
-  assert.equal(view.papers[1].link, 'https://easychair.org/smart-program/ITC2026/');
+  assert.equal(view.papers[1].doi, beyond.fallback.doi);
+  assert.equal(view.papers[1].link, beyond.fallback.url);
   const fallback = buildPublicationView({ papers: [] }, overrides).papers[0];
   assert.deepEqual(fallback.authors, beyond.authors);
+  assert.equal(fallback.doi, beyond.fallback.doi);
+  assert.equal(fallback.link, beyond.fallback.url);
   for (const paper of [...view.papers, ...publicationView.papers]) {
     assert.equal('citationCount' in paper, false);
     assert.equal(paper.badges.includes('Most cited'), false);

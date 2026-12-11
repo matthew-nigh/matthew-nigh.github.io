@@ -1,0 +1,30 @@
+name: Assemble GitHub Pages
+description: Build production, add stored PR previews, and upload the Pages artifact
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+        cache: npm
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Build production
+      shell: bash
+      env:
+        SITE_PREVIEW: '0'
+      run: npm run build
+
+    - name: Add stored previews
+      shell: bash
+      run: bash scripts/pages-previews.sh assemble
+
+    - name: Upload Pages artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: ./dist
