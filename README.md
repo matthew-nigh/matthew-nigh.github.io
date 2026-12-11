@@ -52,9 +52,11 @@ To add an abstract for a new paper, add an entry under `papers` in `src/data/pub
 
 ### Pull request previews
 
-After both preview workflows are on `main`, opening, updating, or reopening a PR from a branch in this repository against `main` builds its preview at `https://matthew-nigh.github.io/preview/pr-<number>/`. Preview pages use their own base path and include `noindex, nofollow`. They share the production site's origin, so open previews only for PRs whose code you trust.
+After the preview workflows are on `main`, opening, updating, or reopening a PR from a branch in this repository against `main` builds its preview at `https://matthew-nigh.github.io/preview/pr-<number>/`. Preview pages use their own base path and include `noindex, nofollow`. They share the production site's origin, so open previews only for PRs whose code you trust.
 
-The read-only PR workflow uploads a build artifact. The publisher checks the artifact against the current PR and stores its static files on the orphan `site-previews` branch. GitHub Pages serves the artifact assembled from production and those stored previews. The production deployment, weekly catalog update, and preview publisher all use the same assembly action. Closing a PR removes its preview. Under Actions → Publish pull request previews → Run workflow on `main`, enter a PR number to remove its preview or leave the field blank to redeploy.
+The read-only PR workflow uploads a build artifact. The publisher checks the artifact against the current PR and stores its static files on the orphan `site-previews` branch. GitHub Pages serves the artifact assembled from production and those stored previews. The production deployment, weekly catalog update, and preview publisher all use the same assembly action.
+
+Closing a same-repository PR against `main` runs a no-op `pull_request` workflow. Its completion triggers the publisher from `main`, which checks that the PR is still closed and matches the run's repository, branch, and commit before removing its preview. Cleanup uses no `pull_request_target` event. For manual cleanup, go to Actions → Publish pull request previews → Run workflow on `main`. Enter a PR number to remove its preview or leave the field blank to redeploy.
 
 For a manual snapshot, run `SITE_PREVIEW=1 SITE_PREVIEW_BASE=/<path-it-is-served-from>/ npm run build`. Preview builds use explicit `index.html` links so they also work on snapshot hosts that require the filename. A normal `npm run build` produces indexable production pages.
 
