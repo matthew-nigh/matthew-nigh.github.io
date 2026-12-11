@@ -293,6 +293,7 @@ test('display overrides survive catalog merges and omit citation metadata', asyn
       {
         title: beyond.fallback.title,
         year: 2026,
+        venue: 'International Test Conference',
         authors: ['M. Nigh'],
         doi: '10.example/unverified',
         citationCount: 99,
@@ -303,15 +304,37 @@ test('display overrides survive catalog merges and omit citation metadata', asyn
         authors: ['S. Tellakula', 'J. Carulli'],
         citationCount: 100,
       },
+      {
+        title: 'New First-Author Paper',
+        year: 2027,
+        authors: ['Matthew Nigh'],
+      },
+      {
+        title: 'New Coauthored Paper',
+        year: 2027,
+        authors: ['A. Author', 'Matthew Nigh'],
+      },
     ],
   );
   const view = buildPublicationView({ papers: refreshed }, overrides);
-  assert.deepEqual(view.papers[0].authors, stamp.authors);
-  assert.deepEqual(view.papers[1].authors, beyond.authors);
-  assert.equal(view.papers[1].doi, beyond.fallback.doi);
-  assert.equal(view.papers[1].link, beyond.fallback.url);
+  assert.deepEqual(
+    view.papers.map(({ slug }) => slug),
+    [
+      'new-first-author-paper',
+      'beyond-monte-carlo-wat-limit-setting',
+      'new-coauthored-paper',
+      'stamp-tool-chain-attestation',
+    ],
+  );
+  const [, itcPaper, , stampPaper] = view.papers;
+  assert.deepEqual(stampPaper.authors, stamp.authors);
+  assert.deepEqual(itcPaper.authors, beyond.authors);
+  assert.equal(itcPaper.venue, 'IEEE International Test Conference (ITC)');
+  assert.equal(itcPaper.doi, beyond.fallback.doi);
+  assert.equal(itcPaper.link, beyond.fallback.url);
   const fallback = buildPublicationView({ papers: [] }, overrides).papers[0];
   assert.deepEqual(fallback.authors, beyond.authors);
+  assert.equal(fallback.venue, itcPaper.venue);
   assert.equal(fallback.doi, beyond.fallback.doi);
   assert.equal(fallback.link, beyond.fallback.url);
   for (const paper of [...view.papers, ...publicationView.papers]) {

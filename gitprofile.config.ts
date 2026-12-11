@@ -71,7 +71,7 @@ const CONFIG = {
     title: 'Matthew Nigh | Synthetic Data and Machine Learning',
     description:
       'Matthew Nigh develops synthetic data and machine learning for scientific and manufacturing systems: semiconductors, fusion, and radar. Computer Engineering PhD candidate at UC San Diego.',
-    imageURL: 'https://matthew-nigh.github.io/og-image.png',
+    imageURL: 'https://matthew-nigh.github.io/og-image.jpg',
     siteUrl: 'https://matthew-nigh.github.io/',
   },
   structuredData: {

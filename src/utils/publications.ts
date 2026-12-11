@@ -22,6 +22,7 @@ interface MatchRule {
 interface OverrideEntry {
   id: string;
   match?: MatchRule;
+  venue?: string;
   authors?: string[];
   omitDoi?: boolean;
   url?: string;
@@ -143,7 +144,7 @@ export const buildPublicationView = (
       id: paper.id,
       slug,
       title: paper.title.replace(/mmwave/gi, 'mmWave'),
-      venue: paper.venue || '',
+      venue: entry?.venue ?? paper.venue ?? '',
       year: paper.year ?? null,
       authors: entry?.authors || paper.authors || [],
       doi,
@@ -167,7 +168,7 @@ export const buildPublicationView = (
       id: entry.id,
       slug: getSlug(entry.fallback.title, entry),
       title: entry.fallback.title,
-      venue: entry.fallback.venue || '',
+      venue: entry.venue ?? entry.fallback.venue ?? '',
       year: entry.fallback.year ?? null,
       authors: entry.authors || entry.fallback.authors || [],
       doi,
@@ -179,14 +180,15 @@ export const buildPublicationView = (
     });
   });
 
-  cards.sort((left, right) => {
-    const orderDelta = (left.order ?? 10000) - (right.order ?? 10000);
-    if (orderDelta !== 0) return orderDelta;
-    return (
+  cards.sort(
+    (left, right) =>
+      Number(right.authors[0] === 'Matthew Nigh') -
+        Number(left.authors[0] === 'Matthew Nigh') ||
       (right.year ?? 0) - (left.year ?? 0) ||
-      left.title.localeCompare(right.title)
-    );
-  });
+      (left.order ?? Number.MAX_SAFE_INTEGER) -
+        (right.order ?? Number.MAX_SAFE_INTEGER) ||
+      left.title.localeCompare(right.title),
+  );
 
   return { scholarUrl, papers: cards };
 };
